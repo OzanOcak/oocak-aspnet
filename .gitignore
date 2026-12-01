@@ -1,0 +1,17 @@
+# .NET build artifacts
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+
+# Rider / VS Code
+.vs/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Local environment variables (we will use this later)
+appsettings.Development.json

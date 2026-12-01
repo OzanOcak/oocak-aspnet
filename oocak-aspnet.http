@@ -1,0 +1,6 @@
+@oocak_aspnet_HostAddress = http://localhost:5038
+
+GET {{oocak_aspnet_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
