@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using oocak_aspnet.Data;
+using oocak_aspnet.Models;
 
 namespace oocak_aspnet.Controllers;
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using oocak_aspnet.Models;
 
 namespace oocak_aspnet.Data;
 
@@ -31,12 +32,4 @@ public class AppDbContext : DbContext
                 .IsRequired();
         });
     }
-}
-
-// The C# class representing the table
-public class Like
-{
-    public int Id { get; set; }
-    public string Slug { get; set; } = string.Empty;
-    public int LikesCount { get; set; }
 }
