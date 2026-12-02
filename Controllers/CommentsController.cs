@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using oocak_aspnet.Data;
 using oocak_aspnet.Models;
 using oocak_aspnet.DTOs;
+using oocak_aspnet.Services;
 
 namespace oocak_aspnet.Controllers;
 
@@ -10,29 +11,18 @@ namespace oocak_aspnet.Controllers;
 [Route("api")]
 public class CommentsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly ICommentService _commentService;
 
-    public CommentsController(AppDbContext db)
+    public CommentsController(ICommentService commentService)
     {
-        _db = db;
+        _commentService = commentService;
     }
 
     // POST: /api/posts/{postId}/comments
     [HttpPost("posts/{postId}/comments")]
     public async Task<IActionResult> CreateComment(string postId, [FromBody] CreateCommentDto dto)
     {
-        var comment = new Comment
-        {
-            Content = dto.Content,
-            UserId = dto.UserId ?? "guest-user",
-            BlogId = postId,
-            LikeCount = 0,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        _db.Comments.Add(comment);
-        await _db.SaveChangesAsync();
-
+        var comment = await _commentService.CreateCommentAsync(postId, dto.Content, dto.UserId);
         return StatusCode(201, new { comment });
     }
 
@@ -40,11 +30,7 @@ public class CommentsController : ControllerBase
     [HttpGet("posts/{postId}/comments")]
     public async Task<IActionResult> GetCommentsByBlogId(string postId)
     {
-        var commentsList = await _db.Comments
-            .Where(c => c.BlogId == postId)
-            .OrderByDescending(c => c.CreatedAt)
-            .ToListAsync();
-
+        var commentsList = await _commentService.GetCommentsByBlogIdAsync(postId);
         return Ok(new { comments = commentsList });
     }
 
@@ -52,11 +38,8 @@ public class CommentsController : ControllerBase
     [HttpPost("comments/{commentId}/likecomment")]
     public async Task<IActionResult> LikeComment(int commentId)
     {
-        var comment = await _db.Comments.FindAsync(commentId);
+        var comment = await _commentService.LikeCommentAsync(commentId);
         if (comment == null) return NotFound(new { message = "Comment not found" });
-
-        comment.LikeCount++;
-        await _db.SaveChangesAsync();
 
         return Ok(new { comment });
     }
@@ -65,14 +48,8 @@ public class CommentsController : ControllerBase
     [HttpPost("comments/{commentId}/unlikecomment")]
     public async Task<IActionResult> UnlikeComment(int commentId)
     {
-        var comment = await _db.Comments.FindAsync(commentId);
+        var comment = await _commentService.UnlikeCommentAsync(commentId);
         if (comment == null) return NotFound(new { message = "Comment not found" });
-
-        if (comment.LikeCount > 0)
-        {
-            comment.LikeCount--;
-            await _db.SaveChangesAsync();
-        }
 
         return Ok(new { comment });
     }
@@ -81,11 +58,8 @@ public class CommentsController : ControllerBase
     [HttpDelete("comments/{commentId}")]
     public async Task<IActionResult> DeleteComment(int commentId)
     {
-        var comment = await _db.Comments.FindAsync(commentId);
-        if (comment == null) return NotFound(new { message = "Comment not found" });
-
-        _db.Comments.Remove(comment);
-        await _db.SaveChangesAsync();
+        var success = await _commentService.DeleteCommentAsync(commentId);
+        if (success) return NotFound(new { message = "Comment not found" });
 
         return Ok(new { message = "Comment deleted successfully" });
     }
@@ -94,11 +68,8 @@ public class CommentsController : ControllerBase
     [HttpPatch("comments/{commentId}")]
     public async Task<IActionResult> EditComment(int commentId, [FromBody] EditCommentDto dto)
     {
-        var comment = await _db.Comments.FindAsync(commentId);
-        if (comment == null) return NotFound(new { message = "Comment not found" });
-
-        comment.Content = dto.Content;
-        await _db.SaveChangesAsync();
+        var success = await _commentService.EditCommentAsync(commentId, dto.Content);
+        if (!success) return NotFound(new { message = "Comment not found" });
 
         return Ok(new { message = "Comment updated successfully" });
     }
