@@ -1,7 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using oocak_aspnet.Data;
-using oocak_aspnet.Models;
 using oocak_aspnet.DTOs;
 using oocak_aspnet.Services;
 
