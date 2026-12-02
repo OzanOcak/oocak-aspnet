@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using oocak_aspnet.Data;
-using oocak_aspnet.Models;
 using oocak_aspnet.DTOs;
+using oocak_aspnet.Services;
 
 namespace oocak_aspnet.Controllers;
 
@@ -10,27 +8,19 @@ namespace oocak_aspnet.Controllers;
 [Route("api/users")]
 public class UserController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IUserService _userService;
 
-    public UserController(AppDbContext db)
+    // Inject the Service, not the DbContext!
+    public UserController(IUserService userService)
     {
-        _db = db;
+        _userService = userService;
     }
 
     // POST: /api/users (Temporary route to create a user without auth)
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
     {
-        var user = new User
-        {
-            Username = dto.Username,
-            Email = dto.Email,
-            Password = dto.Password, // Plain text for now, we'll hash it when we add auth
-            Role = "user"
-        };
-
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
+        var user = await _userService.CreateUserAsync(dto.Username, dto.Email, dto.Password);
 
         return StatusCode(201, new { user });
     }
@@ -39,21 +29,18 @@ public class UserController : ControllerBase
     [HttpGet("{userId}")]
     public async Task<IActionResult> GetUser(int userId)
     {
-        var user = await _db.Users.FindAsync(userId);
+        var user = await _userService.GetUserProfileAsync(userId);
         if (user == null) return NotFound(new { message = "User not found" });
 
-        return Ok(new { user });
+        return Ok(new { profile = user });
     }
-
+    
     // PATCH: /api/users/{userId}/name
     [HttpPatch("{userId}/name")]
     public async Task<IActionResult> UpdateUserName(int userId, [FromBody] UpdateNameDto dto)
     {
-        var user = await _db.Users.FindAsync(userId);
-        if (user == null) return NotFound(new { message = "User not found" });
-
-        user.Username = dto.NewName;
-        await _db.SaveChangesAsync();
+         var success = await _userService.UpdateUserNameAsync(userId, dto.NewName);
+        if (!success) return NotFound(new { message = "User not found" });
 
         return Ok(new { message = "User name updated successfully" });
     }
@@ -62,12 +49,11 @@ public class UserController : ControllerBase
     [HttpDelete("{userId}")]
     public async Task<IActionResult> DeleteUser(int userId)
     {
-        var user = await _db.Users.FindAsync(userId);
-        if (user == null) return NotFound(new { message = "User not found" });
-
-        _db.Users.Remove(user);
-        await _db.SaveChangesAsync();
+        var success = await _userService.DeleteUserAsync(userId);
+        if (!success) return NotFound(new { message = "User not found" });
 
         return Ok(new { message = "User deleted successfully" });
     }
+
+    
 }
