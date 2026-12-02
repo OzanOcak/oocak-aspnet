@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using oocak_aspnet.Data;
 using oocak_aspnet.Models;
+using oocak_aspnet.DTOs;
 
 namespace oocak_aspnet.Controllers;
 
@@ -69,17 +70,4 @@ public class UserController : ControllerBase
 
         return Ok(new { message = "User deleted successfully" });
     }
-}
-
-// DTOs
-public class CreateUserDto
-{
-    public string Username { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string? Password { get; set; }
-}
-
-public class UpdateNameDto
-{
-    public string NewName { get; set; } = string.Empty;
 }

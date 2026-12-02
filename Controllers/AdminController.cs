@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using oocak_aspnet.Data;
+using oocak_aspnet.DTOs;
 
 namespace oocak_aspnet.Controllers;
 
@@ -87,9 +88,4 @@ public class AdminController : ControllerBase
     }
 
 
-}
-
-public class UpdateRoleDto
-{
-    public string NewRole { get; set; } = string.Empty;
 }
