@@ -15,33 +15,8 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // This tells EF Core exactly how to build the 'likes' table
-        modelBuilder.Entity<Like>(entity =>
-        {
-            entity.ToTable("likes"); // Table name
-            
-            entity.HasKey(e => e.Id);
-            
-            entity.Property(e => e.Slug)
-                .HasColumnName("slug")
-                .HasMaxLength(255)
-                .IsRequired();
-
-            entity.Property(e => e.LikesCount)
-                .HasColumnName("likes_count")
-                .HasDefaultValue(0)
-                .IsRequired();
-        });
-
-        modelBuilder.Entity<Comment>(entity =>
-        {
-            entity.ToTable("comments");
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.Content).HasColumnName("content").HasMaxLength(255).IsRequired();
-            entity.Property(e => e.UserId).HasColumnName("user_id").IsRequired();
-            entity.Property(e => e.BlogId).HasColumnName("blog_id").HasMaxLength(255).IsRequired();
-            entity.Property(e => e.LikeCount).HasColumnName("like_count").HasDefaultValue(0).IsRequired();
-            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("GETUTCDATE()").IsRequired();
-        });
+        // This single line tells EF Core to look for all 
+        // IEntityTypeConfiguration files in the project and apply them!
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }
