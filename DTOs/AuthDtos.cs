@@ -27,3 +27,9 @@ public class RegisterDto
     [MinLength(6)]
     public string Password { get; set; } = string.Empty;
 }
+
+public class VerifyEmailDto
+{
+    [Required]
+    public string Otp { get; set; } = string.Empty;
+}

@@ -33,17 +33,4 @@ public class LoginController : ControllerBase
         return Ok(new { username = result.Username });
     }
 
-[HttpPost("register")]
-    public async Task<IActionResult> Register([FromBody] RegisterDto dto)
-    {
-        var (success, errorMessage) = await _authService.RegisterAsync(dto.Username, dto.Email, dto.Password);
-
-        if (!success)
-        {
-            return BadRequest(new { message = errorMessage });
-        }
-
-        return StatusCode(201, new { message = "User registered successfully." });
-    }
-
 }

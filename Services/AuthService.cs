@@ -5,6 +5,8 @@ using oocak_aspnet.Models;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.Extensions.Caching.Memory;
+
 
 namespace oocak_aspnet.Services;
 
@@ -12,11 +14,13 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
     private readonly IConfiguration _config;
+    private readonly IMemoryCache _cache; 
 
-    public AuthService(AppDbContext db, IConfiguration config)
+    public AuthService(AppDbContext db, IConfiguration config, IMemoryCache cache)
     {
         _db = db;
         _config = config;
+        _cache = cache;
     }
 
     public async Task<LoginResult> LoginAsync(string email, string password)
@@ -74,7 +78,7 @@ public class AuthService : IAuthService
 
         return (true, null);
     }
-    
+
     private string GenerateToken(User user, string secretKey, int expiryMinutes)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
@@ -96,4 +100,64 @@ public class AuthService : IAuthService
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+     public async Task<(bool Success, string? ErrorMessage)> InitiateRegistrationAsync(string username, string email, string password)
+    {
+        var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+        if (existingUser != null) return (false, "Email is already registered.");
+
+        // Hash the password
+        string passwordHash = BCrypt.Net.BCrypt.HashPassword(password);
+
+        // Generate 6-digit OTP
+        string otp = new Random().Next(100000, 999999).ToString();
+
+        // Store in memory for 5 minutes (300 seconds)
+        var userData = new UnverifiedUser { Username = username, Email = email, HashedPassword = passwordHash, Otp = otp };
+        _cache.Set($"OTP_{otp}", userData, TimeSpan.FromMinutes(5));
+
+        // --- EMAIL SENDING WOULD GO HERE ---
+        // For testing, we just print it to the console
+        Console.WriteLine($"\n==========================================");
+        Console.WriteLine($"EMAIL SENT TO {email}: Your OTP is {otp}");
+        Console.WriteLine($"==========================================\n");
+
+        return (true, null);
+    }
+
+    public async Task<(bool Success, string? ErrorMessage)> VerifyEmailAsync(string otp)
+    {
+        // Try to get the user from the cache
+        if (!_cache.TryGetValue($"OTP_{otp}", out UnverifiedUser? userData) || userData == null)
+        {
+            return (false, "Invalid or expired token");
+        }
+
+        // Create the user in the database
+        var user = new User
+        {
+            Username = userData.Username,
+            Email = userData.Email,
+            Password = userData.HashedPassword,
+            Role = "user"
+        };
+
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+
+        // Remove from cache so it can't be used again
+        _cache.Remove($"OTP_{otp}");
+
+        return (true, null);
+    }
+
+}
+
+// Helper class to hold the data in memory
+public class UnverifiedUser
+{
+    public string Username { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string HashedPassword { get; set; } = string.Empty;
+    public string Otp { get; set; } = string.Empty;
 }
