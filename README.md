@@ -30,6 +30,7 @@ dotnet ef database update
 Start the ASP.NET Core server on port 3000:
 
 ```bash
+dotnet build
 dotnet run --urls "http://localhost:3000"
 ### 4. Test the API
 Open http://localhost:3000/swagger in your browser to test the API routes (like the Blog Likes endpoints).

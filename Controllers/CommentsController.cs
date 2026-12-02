@@ -31,6 +31,15 @@ public class CommentsController : ControllerBase
         return Ok(new { comments = commentsList });
     }
 
+    
+    // GET: /api/blogpost/{postId}/commentcount  
+    [HttpGet("blogpost/{postId}/commentcount")]
+    public async Task<IActionResult> GetCommentCount(string postId)
+    {
+        var commentsList = await _commentService.GetCommentsByBlogIdAsync(postId);
+        return Ok(new { count = commentsList.Count });
+    }
+    
     // POST: /api/comments/{commentId}/likecomment
     [HttpPost("comments/{commentId}/likecomment")]
     public async Task<IActionResult> LikeComment(int commentId)
