@@ -15,12 +15,14 @@ public class AuthService : IAuthService
     private readonly AppDbContext _db;
     private readonly IConfiguration _config;
     private readonly IMemoryCache _cache; 
+    private readonly IEmailService _emailService;
 
-    public AuthService(AppDbContext db, IConfiguration config, IMemoryCache cache)
+    public AuthService(AppDbContext db, IConfiguration config, IMemoryCache cache, IEmailService emailService)
     {
         _db = db;
         _config = config;
         _cache = cache;
+        _emailService = emailService;
     }
 
     public async Task<LoginResult> LoginAsync(string email, string password)
@@ -118,9 +120,10 @@ public class AuthService : IAuthService
 
         // --- EMAIL SENDING WOULD GO HERE ---
         // For testing, we just print it to the console
-        Console.WriteLine($"\n==========================================");
-        Console.WriteLine($"EMAIL SENT TO {email}: Your OTP is {otp}");
-        Console.WriteLine($"==========================================\n");
+        //Console.WriteLine($"\n==========================================");
+        //Console.WriteLine($"EMAIL SENT TO {email}: Your OTP is {otp}");
+        //Console.WriteLine($"==========================================\n");
+        await _emailService.SendOtpEmailAsync(email, username, otp);
 
         return (true, null);
     }

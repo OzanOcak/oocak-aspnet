@@ -5,7 +5,7 @@ using oocak_aspnet.Data;
 namespace oocak_aspnet.Controllers.Auth;
 
 [ApiController]
-[Route("api/auth")]
+[Route("api")]
 public class LogoutController : ControllerBase
 {
     private readonly AppDbContext _db;

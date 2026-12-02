@@ -5,7 +5,7 @@ using oocak_aspnet.Services;
 namespace oocak_aspnet.Controllers.Auth;
 
 [ApiController]
-[Route("api/auth")]
+[Route("api")]
 public class LoginController : ControllerBase
 {
     private readonly IAuthService _authService;

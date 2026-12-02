@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using oocak_aspnet.Data;
 using oocak_aspnet.Models;
+using oocak_aspnet.DTOs;
 
 namespace oocak_aspnet.Services;
 
@@ -13,10 +14,19 @@ public class UserService : IUserService
         _db = db;
     }
 
-    public async Task<User?> GetUserProfileAsync(int userId)
+    public async Task<UserProfileDto?> GetUserProfileAsync(int userId)
     {
-        // In the future, we will add the OAuth left join here.
-        return await _db.Users.FindAsync(userId);
+        var user = await _db.Users.FindAsync(userId);
+        if (user == null) return null;
+
+        return new UserProfileDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            Email = user.Email,
+            Role = user.Role,
+            ProfilePicture = null // Will be filled when we build OAuth
+        };
     }
 
     public async Task<User> CreateUserAsync(string username, string email, string? password)
