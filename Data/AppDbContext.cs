@@ -10,6 +10,7 @@ public class AppDbContext : DbContext
     // The DbSet represents the table in the database
     public DbSet<Like> Likes { get; set; }
     public DbSet<Comment> Comments { get; set; }
+    public DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
