@@ -1,0 +1,15 @@
+namespace oocak_aspnet.Services;
+
+public record LoginResult(
+    string? AccessToken, 
+    string? RefreshTokenId, 
+    string? Username, 
+    string? ErrorMessage, 
+    int StatusCode
+);
+
+public interface IAuthService
+{
+    Task<LoginResult> LoginAsync(string email, string password);
+    Task<(bool Success, string? ErrorMessage)> RegisterAsync(string username, string email, string password);
+}

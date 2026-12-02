@@ -1,0 +1,49 @@
+using Microsoft.AspNetCore.Mvc;
+using oocak_aspnet.DTOs;
+using oocak_aspnet.Services;
+
+namespace oocak_aspnet.Controllers.Auth;
+
+[ApiController]
+[Route("api/auth")]
+public class LoginController : ControllerBase
+{
+    private readonly IAuthService _authService;
+
+    public LoginController(IAuthService authService)
+    {
+        _authService = authService;
+    }
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginDto dto)
+    {
+        var result = await _authService.LoginAsync(dto.Email, dto.Password);
+
+        if (result.ErrorMessage != null)
+        {
+            return StatusCode(result.StatusCode, new { message = result.ErrorMessage });
+        }
+
+        // Set the custom headers EXACTLY like Express
+        Response.Headers.Append("Authorization", $"Bearer {result.AccessToken}");
+        Response.Headers.Append("Refresh-Token-ID", result.RefreshTokenId);
+
+        // Return the username
+        return Ok(new { username = result.Username });
+    }
+
+[HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterDto dto)
+    {
+        var (success, errorMessage) = await _authService.RegisterAsync(dto.Username, dto.Email, dto.Password);
+
+        if (!success)
+        {
+            return BadRequest(new { message = errorMessage });
+        }
+
+        return StatusCode(201, new { message = "User registered successfully." });
+    }
+
+}

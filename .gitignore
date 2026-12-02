@@ -13,5 +13,5 @@ obj/
 # macOS
 .DS_Store
 
-# Local environment variables (we will use this later)
-appsettings.Development.json
+# 
+appsettings.json
