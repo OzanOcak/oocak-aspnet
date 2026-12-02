@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using oocak_aspnet.Data;
 using oocak_aspnet.DTOs;
+using oocak_aspnet.Services;
 
 namespace oocak_aspnet.Controllers;
 
@@ -9,34 +10,18 @@ namespace oocak_aspnet.Controllers;
 [Route("api/admin")]
 public class AdminController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IAdminService _adminService;
 
-    public AdminController(AppDbContext db)
+    public AdminController(IAdminService adminService)
     {
-        _db = db;
+        _adminService = adminService;
     }
 
     // GET: /api/admin/users
     [HttpGet("users")]
     public async Task<IActionResult> GetAllUsers([FromQuery] string? search = null, [FromQuery] int page = 1, [FromQuery] int limit = 10)
     {
-        var query = _db.Users.AsQueryable();
-
-        // Apply search filter if provided
-        if (!string.IsNullOrEmpty(search))
-        {
-            query = query.Where(u => u.Username.Contains(search) || u.Email.Contains(search));
-        }
-
-        // Get total count before pagination
-        var totalUsers = await query.CountAsync();
-
-        // Apply pagination
-        var users = await query
-            .OrderBy(u => u.Id)
-            .Skip((page - 1) * limit)
-            .Take(limit)
-            .ToListAsync();
+        var (users, totalUsers) = await _adminService.GetAllUsersAsync(search, page, limit);
 
         return Ok(new 
         { 
@@ -51,7 +36,7 @@ public class AdminController : ControllerBase
     [HttpGet("users/count")]
     public async Task<IActionResult> CountUsers()
     {
-        var totalUsers = await _db.Users.CountAsync();
+        var totalUsers = await _adminService.CountUsersAsync();
         return Ok(new { totalUsers });
     }
 
@@ -59,11 +44,9 @@ public class AdminController : ControllerBase
     [HttpDelete("{userId}")]
     public async Task<IActionResult> DeleteUser(int userId)
     {
-        var user = await _db.Users.FindAsync(userId);
-        if (user == null) return NotFound(new { message = "User not found" });
-
-        _db.Users.Remove(user);
-        await _db.SaveChangesAsync();
+        var success = await _adminService.DeleteUserAsync(userId);
+        if (!success) 
+            return NotFound(new { message = "User not found" });
 
         return Ok(new { message = "User deleted successfully" });
     }
@@ -72,17 +55,10 @@ public class AdminController : ControllerBase
     [HttpPatch("{userId}/role")]
     public async Task<IActionResult> UpdateUserRole(int userId, [FromBody] UpdateRoleDto dto)
     {
-        // Validate the role (matching your updateRole service logic)
-        if (dto.NewRole != "user" && dto.NewRole != "admin" && dto.NewRole != "editor")
-        {
-            return BadRequest(new { message = "Invalid role" });
-        }
-
-        var user = await _db.Users.FindAsync(userId);
-        if (user == null) return NotFound(new { message = "User not found" });
-
-        user.Role = dto.NewRole;
-        await _db.SaveChangesAsync();
+        var (success, error) = await _adminService.UpdateUserRoleAsync(userId, dto.NewRole);
+        
+        if (error != null)
+            return BadRequest(new { message = error });
 
         return Ok(new { message = "User role updated successfully" });
     }
