@@ -29,6 +29,17 @@ public class LoginController : ControllerBase
         Response.Headers.Append("Authorization", $"Bearer {result.AccessToken}");
         Response.Headers.Append("Refresh-Token-ID", result.RefreshTokenId);
 
+        // Set the Refresh Token Cookie (matches Express: httpOnly, secure, maxAge)
+        var cookieOptions = new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = false, // Set to true in production (requires HTTPS)
+            SameSite = SameSiteMode.Lax,
+            Expires = DateTime.UtcNow.AddDays(5)
+        };
+        Response.Cookies.Append("refreshToken", result.RefreshToken!, cookieOptions);
+
+
         // Return the username
         return Ok(new { username = result.Username });
     }

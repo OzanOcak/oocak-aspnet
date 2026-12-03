@@ -29,11 +29,13 @@ public class AuthService : IAuthService
     {
         // 1. Find the user
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
-        if (user == null) return new LoginResult(null, null, null, "User not found", 404);
+        
+        // 6 arguments: (AccessToken, RefreshToken, RefreshTokenId, Username, ErrorMessage, StatusCode)
+        if (user == null) return new LoginResult(null, null, null, null, "User not found", 404);
 
-        // 2. Check password (using BCrypt)
+        // 2. Check password
         if (!BCrypt.Net.BCrypt.Verify(password, user.Password))
-            return new LoginResult(null, null, null, "Invalid password", 401);
+            return new LoginResult(null, null, null, null, "Invalid password", 401);
 
         // 3. Delete existing refresh tokens for this user
         var existingTokens = _db.Tokens.Where(t => t.UserId == user.Id);
@@ -42,7 +44,7 @@ public class AuthService : IAuthService
 
         // 4. Generate tokens
         string refreshTokenId = Guid.NewGuid().ToString();
-        string accessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 15); // 15 minutes
+        string accessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 2); // 15 minutes
         string refreshToken = GenerateToken(user, _config["Jwt:RefreshKey"]!, 5 * 24 * 60); // 5 days
 
         // 5. Save the Refresh Token ID to the database
@@ -55,10 +57,11 @@ public class AuthService : IAuthService
         _db.Tokens.Add(tokenRecord);
         await _db.SaveChangesAsync();
 
-        return new LoginResult(accessToken, refreshTokenId, user.Username, null, 200);
+        // 6 arguments (Success)
+        return new LoginResult(accessToken, refreshToken, refreshTokenId, user.Username, null, 200);
     }
 
- public async Task<(bool Success, string? ErrorMessage)> RegisterAsync(string username, string email, string password)
+    public async Task<(bool Success, string? ErrorMessage)> RegisterAsync(string username, string email, string password)
     {
         // Check if user exists
         var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
@@ -103,7 +106,7 @@ public class AuthService : IAuthService
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-     public async Task<(bool Success, string? ErrorMessage)> InitiateRegistrationAsync(string username, string email, string password)
+    public async Task<(bool Success, string? ErrorMessage)> InitiateRegistrationAsync(string username, string email, string password)
     {
         var existingUser = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
         if (existingUser != null) return (false, "Email is already registered.");
@@ -152,6 +155,60 @@ public class AuthService : IAuthService
         _cache.Remove($"OTP_{otp}");
 
         return (true, null);
+    }
+        public async Task<LoginResult> RefreshTokenAsync(string refreshTokenId, string refreshTokenString)
+    {
+        // 1. Check if the ID exists in the DB
+        var storedToken = await _db.Tokens.FirstOrDefaultAsync(t => t.TokenId == refreshTokenId);
+        if (storedToken == null) 
+            return new LoginResult(null, null, null, null, "Invalid Access!!!", 403);
+
+        // 2. Verify the Refresh Token string
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var key = Encoding.UTF8.GetBytes(_config["Jwt:RefreshKey"]!);
+        
+        try
+        {
+            var principal = tokenHandler.ValidateToken(refreshTokenString, new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(key),
+                ValidateIssuer = true,
+                ValidIssuer = _config["Jwt:Issuer"],
+                ValidateAudience = true,
+                ValidAudience = _config["Jwt:Audience"],
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero
+            }, out SecurityToken validatedToken);
+
+            // 3. Extract Claims directly from the JWT payload (bypasses .NET claim mapping bugs)
+            var jwtToken = (JwtSecurityToken)validatedToken;
+            var userIdClaim = jwtToken.Claims.FirstOrDefault(c => c.Type == "id")?.Value;
+            var roleClaim = jwtToken.Claims.FirstOrDefault(c => c.Type == "role")?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId) || string.IsNullOrEmpty(roleClaim))
+                return new LoginResult(null, null, null, null, "Invalid payload ID.", 400);
+
+            // 4. Generate new tokens
+            var user = await _db.Users.FindAsync(userId);
+            if (user == null) return new LoginResult(null, null, null, null, "User not found", 404);
+
+            string newRefreshTokenId = Guid.NewGuid().ToString();
+            string newAccessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 2);
+            string newRefreshToken = GenerateToken(user, _config["Jwt:RefreshKey"]!, 5 * 24 * 60);
+
+            // 5. Delete old token, insert new token
+            _db.Tokens.Remove(storedToken);
+            _db.Tokens.Add(new Token { UserId = userId, TokenId = newRefreshTokenId, Type = "session" });
+            await _db.SaveChangesAsync();
+
+            // 6. Return the new tokens
+            return new LoginResult(newAccessToken, newRefreshToken, newRefreshTokenId, user.Username, null, 200);
+        }
+        catch (Exception ex)
+        {
+            return new LoginResult(null, null, null, null, $"Invalid refresh token: {ex.Message}", 401);
+        }
     }
 
 }
