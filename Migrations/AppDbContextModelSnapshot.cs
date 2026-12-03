@@ -89,6 +89,42 @@ namespace oocak_aspnet.Migrations
                     b.ToTable("likes", (string)null);
                 });
 
+            modelBuilder.Entity("oocak_aspnet.Models.OAuthIdentity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ProfilePicture")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)")
+                        .HasColumnName("profile_picture");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderUserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("provider_user_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("oauth_identities", (string)null);
+                });
+
             modelBuilder.Entity("oocak_aspnet.Models.Token", b =>
                 {
                     b.Property<int>("Id")
@@ -161,6 +197,15 @@ namespace oocak_aspnet.Migrations
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("oocak_aspnet.Models.OAuthIdentity", b =>
+                {
+                    b.HasOne("oocak_aspnet.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("oocak_aspnet.Models.Token", b =>

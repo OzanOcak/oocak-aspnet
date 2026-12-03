@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<Comment> Comments { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Token> Tokens { get; set; } 
+    public DbSet<OAuthIdentity> OAuthIdentities { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

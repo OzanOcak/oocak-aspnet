@@ -13,6 +13,9 @@ public static class ServiceExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailService, EmailService>();
 
+        services.AddScoped<IOAuthService, OAuthService>();
+        services.AddHttpClient();
+
         return services;
     }
 }
