@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using oocak_aspnet.Services;
+using oocak_aspnet.DTOs;
 
 namespace oocak_aspnet.Controllers;
 
@@ -36,5 +37,30 @@ public class ProfileController : ControllerBase
 
         // Return exactly what the frontend expects
         return Ok(new { profile = profile });
+    }
+
+    // PATCH: /api/profile/{userId}/name
+    [HttpPatch("profile/{userId}/name")]
+    [Authorize(Policy = "edit_self_user_name")]
+    public async Task<IActionResult> UpdateName(int userId, [FromBody] UpdateNameDto dto)
+    {
+        var success = await _userService.UpdateUserNameAsync(userId, dto.NewName);
+        
+        if (!success) 
+            return BadRequest(new { message = "User not found or name is empty" });
+
+        return Ok(new { message = "User name updated successfully" });
+    }
+
+    // DELETE: /api/profile/{userId}
+    [HttpDelete("profile/{userId}")]
+    [Authorize(Policy = "delete_self_user")]
+    public async Task<IActionResult> DeleteSelf(int userId)
+    {
+        var success = await _userService.DeleteUserAsync(userId);
+        if (!success) 
+            return NotFound(new { message = "User not found" });
+
+        return Ok(new { message = "User deleted successfully" });
     }
 }

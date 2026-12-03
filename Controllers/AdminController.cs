@@ -18,23 +18,21 @@ public class AdminController : ControllerBase
         _adminService = adminService;
     }
 
-    // GET: /api/admin/users
-    [HttpGet("users")]
+    // GET: /api/admin
+    [HttpGet]
     public async Task<IActionResult> GetAllUsers([FromQuery] string? search = null, [FromQuery] int page = 1, [FromQuery] int limit = 10)
     {
         var (users, totalUsers) = await _adminService.GetAllUsersAsync(search, page, limit);
 
         return Ok(new 
         { 
-            totalUsers, 
-            page, 
-            limit, 
+            totalUsers,  
             users 
         });
     }
 
-    // GET: /api/admin/users/count
-    [HttpGet("users/count")]
+    // GET: /api/admin/get-visit-count
+    [HttpGet("get-visit-count")]
     public async Task<IActionResult> CountUsers()
     {
         var totalUsers = await _adminService.CountUsersAsync();
