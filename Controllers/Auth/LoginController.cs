@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using oocak_aspnet.DTOs;
 using oocak_aspnet.Services;
+using Microsoft.AspNetCore.RateLimiting;
+
 
 namespace oocak_aspnet.Controllers.Auth;
 
@@ -16,6 +18,8 @@ public class LoginController : ControllerBase
     }
 
     [HttpPost("login")]
+
+    [EnableRateLimiting("IpLimit")] // Middleware in Extention
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
         var result = await _authService.LoginAsync(dto.Email, dto.Password);

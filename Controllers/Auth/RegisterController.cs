@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using oocak_aspnet.DTOs;
 using oocak_aspnet.Services;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace oocak_aspnet.Controllers.Auth;
 
@@ -17,6 +18,7 @@ public class RegisterController : ControllerBase
 
     // POST: /api/signup
     [HttpPost("signup")]
+    [EnableRateLimiting("IpLimit")] 
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
         var (success, errorMessage) = await _authService.InitiateRegistrationAsync(dto.Username, dto.Email, dto.Password);
