@@ -44,7 +44,7 @@ public class AuthService : IAuthService
 
         // 4. Generate tokens
         string refreshTokenId = Guid.NewGuid().ToString();
-        string accessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 2); // 15 minutes
+        string accessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 15); // 15 minutes
         string refreshToken = GenerateToken(user, _config["Jwt:RefreshKey"]!, 5 * 24 * 60); // 5 days
 
         // 5. Save the Refresh Token ID to the database
@@ -194,7 +194,7 @@ public class AuthService : IAuthService
             if (user == null) return new LoginResult(null, null, null, null, "User not found", 404);
 
             string newRefreshTokenId = Guid.NewGuid().ToString();
-            string newAccessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 2);
+            string newAccessToken = GenerateToken(user, _config["Jwt:AccessKey"]!, 15);
             string newRefreshToken = GenerateToken(user, _config["Jwt:RefreshKey"]!, 5 * 24 * 60);
 
             // 5. Delete old token, insert new token
