@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using oocak_aspnet.Data;
 using oocak_aspnet.DTOs;
 using oocak_aspnet.Services;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace oocak_aspnet.Controllers;
 
 [ApiController]
 [Route("api/admin")]
+[Authorize]
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
@@ -42,6 +43,7 @@ public class AdminController : ControllerBase
 
     // DELETE: /api/admin/{userId}
     [HttpDelete("{userId}")]
+    [Authorize(Policy = "delete_user")] // <-- Requires admin
     public async Task<IActionResult> DeleteUser(int userId)
     {
         var success = await _adminService.DeleteUserAsync(userId);

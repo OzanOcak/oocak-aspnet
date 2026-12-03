@@ -18,6 +18,7 @@ builder.Services.AddFrontendCors();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddApplicationServices();
 builder.Services.AddCustomRateLimiting();
+builder.Services.AddCustomAuthorization(); 
 
 // 3. Database connection
 builder.Services.AddDbContext<AppDbContext>(options =>

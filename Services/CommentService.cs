@@ -37,6 +37,11 @@ public class CommentService : ICommentService
             .ToListAsync();
     }
 
+     public async Task<Comment?> GetCommentByIdAsync(int commentId)
+    {
+        return await _db.Comments.FindAsync(commentId);
+    }
+
     public async Task<Comment?> LikeCommentAsync(int commentId)
     {
         var comment = await _db.Comments.FindAsync(commentId);

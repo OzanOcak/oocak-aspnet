@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using oocak_aspnet.DTOs;
 using oocak_aspnet.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace oocak_aspnet.Controllers;
 
@@ -17,6 +18,7 @@ public class CommentsController : ControllerBase
 
     // POST: /api/posts/{postId}/comments
     [HttpPost("posts/{postId}/comments")]
+    [Authorize(Policy = "create_comment")] // <-- Requires any logged-in user
     public async Task<IActionResult> CreateComment(string postId, [FromBody] CreateCommentDto dto)
     {
         var comment = await _commentService.CreateCommentAsync(postId, dto.Content, dto.UserId);
@@ -62,8 +64,27 @@ public class CommentsController : ControllerBase
 
     // DELETE: /api/comments/{commentId}
     [HttpDelete("comments/{commentId}")]
+    [Authorize(Policy = "delete_comment")]
     public async Task<IActionResult> DeleteComment(int commentId)
     {
+        // 1. Get the logged-in user's ID and Role from the JWT token
+        var userIdClaim = User.FindFirst("id")?.Value;
+        var userRole = User.FindFirst("role")?.Value;
+
+        if (!int.TryParse(userIdClaim, out int userId))
+            return Unauthorized(new { message = "Invalid token." });
+
+        // 2. Fetch the comment from the database
+        var comment = await _commentService.GetCommentByIdAsync(commentId);
+        if (comment == null) 
+            return NotFound(new { message = "Comment not found" });
+
+        // 3. Check ownership: If they are NOT an admin AND NOT the owner, block them.
+        // (Note: Your Comment model has UserId as a string right now, so we compare string to string)
+        if (userRole != "admin" && comment.UserId != userId.ToString())
+            return Forbid(); // Returns 403 Forbidden
+
+        // 4. Delete the comment (Fixed the '!' bug here)
         var success = await _commentService.DeleteCommentAsync(commentId);
         if (success) return NotFound(new { message = "Comment not found" });
 
